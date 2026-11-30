@@ -1,5 +1,6 @@
 <!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Rematrículas 2027 | CAIC</title><style>
 body{margin:0;background:#f2f6fb;color:#15202b;font:16px Arial}.hero{background:#124b89;color:#fff;padding:34px 18px}.wrap{max-width:1000px;margin:auto}.card{background:#fff;margin:18px 0;padding:20px;border:1px solid #d7dee8;border-radius:12px}.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}label{font-weight:bold;font-size:14px}input,select,textarea{box-sizing:border-box;width:100%;padding:10px;margin-top:5px;border:1px solid #aab8c8;border-radius:7px;font:inherit}input[readonly]{background:#f5f7fa}.full{grid-column:1/-1}button{background:#124b89;color:#fff;border:0;border-radius:8px;padding:13px;font-weight:bold;font-size:16px;cursor:pointer}.hint{font-size:13px;color:#667085}.ok{background:#e5f7ea;padding:16px;border-radius:8px}h3{color:#124b89;margin:3px 0 14px}.signature{width:100%;height:180px;border:2px dashed #8fa6c0;border-radius:7px;background:#fff;touch-action:none}.signature-actions{margin-top:7px}@media(max-width:650px){.grid{grid-template-columns:1fr}}
+.upload-info{display:block;font-weight:normal;font-size:13px;color:#475569;margin-top:6px}.upload-info[data-kind=error],#envioStatus[data-kind=error]{color:#a11d25}#envioStatus{padding:12px;border-radius:8px;background:#eef4fb;margin:12px 0 6px;font-size:14px;line-height:1.45}#envioStatus[data-kind=error]{background:#fff0f0}#envioProgresso{width:100%;height:14px;accent-color:#124b89;margin:4px 0 8px}button:disabled{opacity:.65;cursor:not-allowed}
 </style><body><header class="hero"><div class="wrap"><b>CAIC · CASTRO/PR</b><h1>Rematrículas 2027</h1><p>Confira os dados cadastrais, complete o que estiver em branco e envie os documentos. A assinatura será presencial.</p></div></header>
 <main class="wrap"><div id="result"></div><form id="f"><section class="card"><h2>1. Identificação</h2><div class="grid"><label>Turma<select id="turma" required><option>Carregando...</option></select></label><label>Aluno(a)<select id="aluno" required disabled><option>Selecione a turma</option></select></label><label class="full">Data de nascimento <small>(confirmação de segurança)</small><input id="nascimento" type="date" required disabled></label><div class="full"><button type="button" id="load" disabled>Carregar cadastro</button><p class="hint" id="msg">Selecione turma, aluno e informe a data de nascimento.</p></div></div></section>
 <div id="details" hidden>
@@ -8,13 +9,13 @@ body{margin:0;background:#f2f6fb;color:#15202b;font:16px Arial}.hero{background:
 <section class="card"><h2>4. Filiação e responsáveis</h2><div class="grid" id="filiacao"></div></section>
 <section class="card"><h2>5. Endereço residencial</h2><div class="grid" id="endereco"></div></section>
 <section class="card"><h2>6. Questionário socioeconômico</h2><p class="hint">Preencha ou corrija estas informações para atualização da ficha escolar.</p><div class="grid" id="socio"></div></section>
-<section class="card"><h2>7. Documentos obrigatórios</h2><div class="grid"><label>Foto da conta de luz atualizada<input name="conta_luz" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" capture="environment" required></label><label>Declaração/comprovante de vacinação<input name="vacinacao" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" capture="environment" required></label><label class="full">Assinatura do responsável<small> (assine com o dedo ou mouse)</small><canvas class="signature" id="assinaturaCanvas" width="900" height="260" aria-label="Assinatura do responsável"></canvas><input type="hidden" name="assinatura" id="assinatura"><div class="signature-actions"><button type="button" id="limparAssinatura">Limpar assinatura</button></div></label><label class="full"><input type="checkbox" required> Confirmo que as informações e documentos são verdadeiros e comparecerei para assinar o formulário oficial.</label><div class="full"><button>Enviar rematrícula</button></div></div></section></div></form></main>
+<section class="card"><h2>7. Documentos obrigatórios</h2><div class="grid"><label>Foto da conta de luz atualizada<input name="conta_luz" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" required><small class="upload-info" id="info_conta_luz" aria-live="polite"></small></label><label>Declaração/comprovante de vacinação<input name="vacinacao" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" required><small class="upload-info" id="info_vacinacao" aria-live="polite"></small></label><label class="full">Assinatura do responsável<small> (assine com o dedo ou mouse)</small><canvas class="signature" id="assinaturaCanvas" width="900" height="260" aria-label="Assinatura do responsável"></canvas><input type="hidden" name="assinatura" id="assinatura"><div class="signature-actions"><button type="button" id="limparAssinatura">Limpar assinatura</button></div></label><label class="full"><input type="checkbox" required> Confirmo que as informações e documentos são verdadeiros e comparecerei para assinar o formulário oficial.</label><div class="full"><button type="submit" id="enviarRematricula">Enviar rematrícula</button><div id="envioStatus" role="status" aria-live="polite" hidden></div><progress id="envioProgresso" max="100" value="0" aria-label="Progresso de envio" hidden></progress></div></div></section></div></form></main>
 <script>
 const api='https://agrghfjrtkngkugotgwb.supabase.co/functions/v1/rematricula-2027-public',$=x=>document.querySelector(x),t=$('#turma'),a=$('#aluno'),n=$('#nascimento'),l=$('#load'),d=$('#details'),m=$('#msg'),f=$('#f'),r=$('#result');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const val=x=>String(x??'').trim();
 function campo(nome,rotulo,valor='',opts={}){let tipo=opts.tipo||'text',ro=opts.leitura?' readonly':'',classe=opts.full?' full':'';return '<label class="'+classe+'">'+rotulo+'<input name="'+nome+'" type="'+tipo+'" value="'+esc(valor)+'"'+ro+'></label>'}
 function select(nome,rotulo,valor,opcoes){return '<label>'+rotulo+'<select name="'+nome+'">'+opcoes.map(x=>'<option'+(x===valor?' selected':'')+'>'+esc(x)+'</option>').join('')+'</select></label>'}
-async function q(u,o){let x=await fetch(u,o),j=await x.json();if(!x.ok)throw Error(j.erro||'Não foi possível carregar o cadastro.');return j}
+async function q(u,o){let x;try{x=await fetch(u,o)}catch(_){throw Error('Não foi possível conectar ao sistema. Confira sua internet e tente novamente.')}let j;try{j=await x.json()}catch(_){throw Error('O servidor não respondeu corretamente. Tente novamente.')}if(!x.ok)throw Error(j.erro||'Não foi possível carregar o cadastro.');return j}
 q(api+'?action=turmas').then(j=>t.innerHTML='<option value="">Selecione</option>'+j.turmas.map(x=>'<option>'+esc(x)+'</option>').join('')).catch(e=>m.textContent=e.message);
 t.onchange=async()=>{a.disabled=true;n.disabled=true;l.disabled=true;try{let j=await q(api+'?action=alunos&turma='+encodeURIComponent(t.value));a.innerHTML='<option value="">Selecione</option>'+j.alunos.map(x=>'<option>'+esc(x)+'</option>').join('');a.disabled=false}catch(e){m.textContent=e.message}};
 function pronto(){l.disabled=!(a.value&&n.value)}a.onchange=()=>{n.disabled=!a.value;pronto()};n.oninput=pronto;
@@ -27,5 +28,90 @@ $('#socio').innerHTML=select('moradia','Tipo de moradia','',['Própria','Alugada
 }
 l.onclick=async()=>{l.disabled=true;try{let j=await q(api+'?action=responsavel',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({turma:t.value,nome:a.value,nascimento:n.value})});render(j);d.hidden=false;m.textContent='Dados do SERE carregados. Confira e corrija se necessário.';d.scrollIntoView({behavior:'smooth'})}catch(e){m.textContent=e.message}finally{pronto()}};
 const assinaturaCanvas=$('#assinaturaCanvas'),assinaturaInput=$('#assinatura'),limparAssinatura=$('#limparAssinatura');let assinou=false;if(assinaturaCanvas){const ctx=assinaturaCanvas.getContext('2d');ctx.lineWidth=3;ctx.lineCap='round';ctx.strokeStyle='#15202b';let ativo=false,ultimo;const ponto=e=>{const r=assinaturaCanvas.getBoundingClientRect();return{x:(e.clientX-r.left)*assinaturaCanvas.width/r.width,y:(e.clientY-r.top)*assinaturaCanvas.height/r.height}};assinaturaCanvas.addEventListener('pointerdown',e=>{ativo=true;ultimo=ponto(e);assinaturaCanvas.setPointerCapture(e.pointerId)});assinaturaCanvas.addEventListener('pointermove',e=>{if(!ativo)return;const p=ponto(e);ctx.beginPath();ctx.moveTo(ultimo.x,ultimo.y);ctx.lineTo(p.x,p.y);ctx.stroke();ultimo=p;assinou=true});const finalizar=()=>{if(assinou)assinaturaInput.value=assinaturaCanvas.toDataURL('image/png')};assinaturaCanvas.addEventListener('pointerup',e=>{ativo=false;finalizar()});assinaturaCanvas.addEventListener('pointercancel',()=>ativo=false);limparAssinatura.onclick=()=>{ctx.clearRect(0,0,assinaturaCanvas.width,assinaturaCanvas.height);assinou=false;assinaturaInput.value=''}};
-f.onsubmit=async e=>{e.preventDefault();if(!f.reportValidity())return;if(!assinou){alert('Assine no campo de assinatura antes de enviar.');return}let fd=new FormData(f);fd.append('turma',t.value);try{let j=await q(api+'?action=enviar',{method:'POST',body:fd});f.hidden=true;r.innerHTML='<p class="ok"><b>Rematrícula recebida!</b><br>Protocolo: '+j.protocolo+'. Guarde este número.</p>'}catch(e){alert(e.message)}};
+const sendBtn=$('#enviarRematricula'),sendStatus=$('#envioStatus'),sendProgress=$('#envioProgresso');
+const MB=1024*1024,MAX_DOC=10*MB,TARGET_DOC=2*MB,allowedDocs=new Set(['image/jpeg','image/png','image/webp','application/pdf']);
+const docNames={conta_luz:'Conta de luz',vacinacao:'Comprovante de vacinação'};
+const fileInputs=[...f.querySelectorAll('input[type=file]')];
+let enviando=false,concluido=false;
+function sizeText(bytes){return (bytes/MB).toLocaleString('pt-BR',{maximumFractionDigits:2,minimumFractionDigits:2})+' MB'}
+function setStatus(message,kind='info',percent=null){sendStatus.textContent=message;sendStatus.dataset.kind=kind;sendStatus.hidden=false;sendProgress.hidden=percent===null;if(percent!==null){if(percent===-1)sendProgress.removeAttribute('value');else sendProgress.value=percent}}
+function checkFile(input){
+  const file=input.files[0],hint=$('#info_'+input.name);let error='';
+  if(file){
+    if(!allowedDocs.has(file.type))error='Formato inválido. Escolha JPG, PNG, WEBP ou PDF.';
+    else if(!file.size)error='O arquivo está vazio. Escolha outro documento.';
+    else if(file.type==='application/pdf'&&file.size>MAX_DOC)error='PDF maior que 10 MB. Reduza o tamanho ou escolha uma foto legível.';
+  }
+  input.setCustomValidity(error);
+  hint.textContent=error||(file?sizeText(file.size)+(file.type.startsWith('image/')&&file.size>TARGET_DOC?' — a foto será otimizada no envio.':file.size>TARGET_DOC?' — prefira um arquivo menor para facilitar o envio.':' — arquivo selecionado.'):'JPG, PNG, WEBP ou PDF. Até 10 MB após a otimização.');
+  hint.dataset.kind=error?'error':'info';
+  return !error;
+}
+fileInputs.forEach(input=>{input.addEventListener('change',()=>{checkFile(input);if(!enviando){sendStatus.hidden=true;sendProgress.hidden=true}});checkFile(input)});
+async function optimizeImage(file){
+  if(!file.type.startsWith('image/')||file.size<=TARGET_DOC)return file;
+  const url=URL.createObjectURL(file);
+  try{
+    const img=await new Promise((resolve,reject)=>{const el=new Image();el.onload=()=>resolve(el);el.onerror=()=>reject(Error('Não foi possível abrir a foto.'));el.src=url});
+    if(!img.naturalWidth||!img.naturalHeight)throw Error('Foto inválida.');
+    let best=file;
+    for(const [edge,quality] of [[2400,.88],[2400,.78],[2000,.78],[1600,.72]]){
+      const scale=Math.min(1,edge/Math.max(img.naturalWidth,img.naturalHeight)),canvas=document.createElement('canvas');
+      canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));
+      const ctx=canvas.getContext('2d');if(!ctx)throw Error('Não foi possível otimizar a foto.');
+      ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);
+      const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',quality));
+      canvas.width=canvas.height=1;
+      if(blob&&blob.type==='image/jpeg'&&blob.size&&blob.size<best.size)best=new File([blob],file.name.replace(/\.[^.]+$/,'')+'.jpg',{type:'image/jpeg',lastModified:file.lastModified});
+      if(best.size<=TARGET_DOC)break;
+    }
+    return best;
+  }catch(_){if(file.size<=MAX_DOC)return file;throw Error('Não foi possível reduzir esta foto para até 10 MB. Escolha uma foto menor e legível.')}
+  finally{URL.revokeObjectURL(url)}
+}
+function uploadForm(fd){
+  return new Promise((resolve,reject)=>{
+    const xhr=new XMLHttpRequest();
+    xhr.open('POST',api+'?action=enviar');xhr.timeout=180000;
+    xhr.upload.onprogress=e=>{if(e.lengthComputable){const p=Math.min(100,Math.round(e.loaded/e.total*100));setStatus(p===100?'Documentos enviados. Aguardando confirmação do sistema…':'Enviando documentos… '+p+'%','info',p===100?-1:p)}else setStatus('Enviando documentos…','info',-1)};
+    xhr.upload.onload=()=>setStatus('Documentos enviados. Aguardando confirmação do sistema…','info',-1);
+    const uncertain='Não foi possível confirmar o recebimento. Seus dados continuam nesta página. Verifique a conexão e consulte a escola se o erro persistir.';
+    xhr.onerror=()=>reject(Error(uncertain));xhr.ontimeout=()=>reject(Error('O envio demorou mais que o esperado. '+uncertain));xhr.onabort=()=>reject(Error(uncertain));
+    xhr.onload=()=>{
+      let j;try{j=JSON.parse(xhr.responseText)}catch(_){}
+      if(xhr.status>=200&&xhr.status<300&&j&&j.ok&&j.protocolo)return resolve(j);
+      if(xhr.status===409)return reject(Error('Esta rematrícula já foi enviada. Consulte a secretaria para confirmar o protocolo.'));
+      if(xhr.status===413)return reject(Error('Os documentos são muito grandes para o envio. Escolha arquivos menores.'));
+      if(xhr.status===429)return reject(Error('O sistema está recebendo muitas solicitações. Aguarde um pouco e tente novamente.'));
+      reject(Error((j&&j.erro)||uncertain));
+    };
+    xhr.send(fd);
+  });
+}
+f.onsubmit=async e=>{
+  e.preventDefault();if(enviando||concluido)return;
+  const filesValid=fileInputs.map(checkFile).every(Boolean);
+  if(!filesValid||!f.reportValidity()){f.reportValidity();return}
+  if(d.hidden){setStatus('Carregue o cadastro do estudante antes de enviar.','error');return}
+  if(!assinou){setStatus('Assine no campo de assinatura antes de enviar.','error');assinaturaCanvas.scrollIntoView({behavior:'smooth',block:'center'});return}
+  if(!navigator.onLine){setStatus('Você está sem internet. Reconecte-se e tente novamente. Seus dados foram mantidos nesta página.','error');return}
+  enviando=true;sendBtn.disabled=true;sendBtn.textContent='Preparando documentos…';
+  let controls=[];
+  try{
+    assinaturaInput.value=assinaturaCanvas.toDataURL('image/png');
+    const fd=new FormData(f);fd.set('turma',t.value);
+    controls=[...f.querySelectorAll('input,select,textarea,button')].filter(el=>!el.disabled);controls.forEach(el=>el.disabled=true);assinaturaCanvas.style.pointerEvents='none';
+    for(const input of fileInputs){
+      const original=fd.get(input.name);setStatus('Preparando '+docNames[input.name]+'…','info',-1);
+      const file=await optimizeImage(original);
+      if(file.size>MAX_DOC)throw Error(docNames[input.name]+': o arquivo ultrapassa 10 MB. Escolha um documento menor.');
+      fd.set(input.name,file,file.name);
+      if(file.size<original.size)$('#info_'+input.name).textContent='Foto otimizada para o envio: '+sizeText(original.size)+' → '+sizeText(file.size)+'.';
+    }
+    sendBtn.textContent='Enviando rematrícula…';setStatus('Iniciando envio dos documentos…','info',0);
+    const j=await uploadForm(fd);concluido=true;f.hidden=true;
+    r.innerHTML='<p class="ok"><b>Rematrícula recebida!</b><br>Protocolo: '+esc(j.protocolo)+'. Guarde este número.</p>';r.scrollIntoView({behavior:'smooth',block:'start'});
+  }catch(e){setStatus((e.message||'Não foi possível enviar a rematrícula.')+' Não feche nem atualize a página.','error')}
+  finally{enviando=false;controls.forEach(el=>el.disabled=false);assinaturaCanvas.style.pointerEvents='';sendBtn.disabled=concluido;sendBtn.textContent='Enviar rematrícula'}
+};
 </script></body></html>
