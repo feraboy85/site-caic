@@ -11,6 +11,7 @@ body{margin:0;background:#f2f6fb;color:#15202b;font:16px Arial}.hero{background:
 <section class="card"><h2>6. Questionário socioeconômico</h2><p class="hint">Preencha ou corrija estas informações para atualização da ficha escolar.</p><div class="grid" id="socio"></div></section>
 <section class="card"><h2>7. Documentos obrigatórios</h2><div class="grid"><label>Foto da conta de luz atualizada<input name="conta_luz" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" required><small class="upload-info" id="info_conta_luz" aria-live="polite"></small></label><label>Declaração/comprovante de vacinação<input name="vacinacao" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" required><small class="upload-info" id="info_vacinacao" aria-live="polite"></small></label><label class="full">Assinatura do responsável<small> (assine com o dedo ou mouse)</small><canvas class="signature" id="assinaturaCanvas" width="900" height="260" aria-label="Assinatura do responsável"></canvas><input type="hidden" name="assinatura" id="assinatura"><div class="signature-actions"><button type="button" id="limparAssinatura">Limpar assinatura</button></div></label><label class="full"><input type="checkbox" required> Confirmo que as informações e documentos são verdadeiros e comparecerei para assinar o formulário oficial.</label><div class="full"><button type="submit" id="enviarRematricula">Enviar rematrícula</button><div id="envioStatus" role="status" aria-live="polite" hidden></div><progress id="envioProgresso" max="100" value="0" aria-label="Progresso de envio" hidden></progress></div></div></section></div></form></main>
 <script>
+let loadedIdentity=null;
 const api='https://agrghfjrtkngkugotgwb.supabase.co/functions/v1/rematricula-2027-public',$=x=>document.querySelector(x),t=$('#turma'),a=$('#aluno'),n=$('#nascimento'),l=$('#load'),d=$('#details'),m=$('#msg'),f=$('#f'),r=$('#result');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const val=x=>String(x??'').trim();
 function campo(nome,rotulo,valor='',opts={}){let tipo=opts.tipo||'text',ro=opts.leitura?' readonly':'',classe=opts.full?' full':'';return '<label class="'+classe+'">'+rotulo+'<input name="'+nome+'" type="'+tipo+'" value="'+esc(valor)+'"'+ro+'></label>'}
@@ -26,7 +27,7 @@ $('#filiacao').innerHTML=campo('responsavel_nome','Responsável legal',re.nome||
 $('#endereco').innerHTML=campo('endereco','Nome da rua/endereço',en.logradouro||x.endereco,{full:true})+campo('numero','Número',en.numero||x.numero)+campo('complemento','Complemento',en.complemento||x.complemento)+campo('bairro','Bairro',en.bairro||x.bairro)+campo('cep','CEP',en.cep||x.cep)+campo('cidade','Cidade',en.cidade||x.cidade)+campo('uf','Estado/UF',en.uf||x.uf);
 $('#socio').innerHTML=select('moradia','Tipo de moradia','',['Própria','Alugada','Cedida','Outra'])+campo('pessoas_residencia','Quantas pessoas moram na residência','',{tipo:'number'})+select('renda_familiar','Faixa de renda familiar mensal','',['Até 1 salário mínimo','De 1 a 2 salários mínimos','De 2 a 3 salários mínimos','Acima de 3 salários mínimos'])+select('programa_social','Recebe benefício social?','',['Não','Bolsa Família','BPC','Outro'])+campo('cadunico','NIS/CadÚnico do benefício, se houver','')+campo('observacoes_socio','Informações socioeconômicas relevantes','',{full:true});
 }
-l.onclick=async()=>{l.disabled=true;try{let j=await q(api+'?action=responsavel',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({turma:t.value,nome:a.value,nascimento:n.value})});render(j);d.hidden=false;m.textContent='Dados do SERE carregados. Confira e corrija se necessário.';d.scrollIntoView({behavior:'smooth'})}catch(e){m.textContent=e.message}finally{pronto()}};
+l.onclick=async()=>{l.disabled=true;try{let j=await q(api+'?action=responsavel',{method:'POST',headers:{'content-type':'text/plain;charset=UTF-8'},body:JSON.stringify({turma:t.value,nome:a.value,nascimento:n.value})});render(j);loadedIdentity={turma:t.value,nome:a.value,nascimento:n.value,cgm:String(j.aluno.cgm)};d.hidden=false;m.textContent='Dados do SERE carregados. Confira e corrija se necessário.';d.scrollIntoView({behavior:'smooth'})}catch(e){m.textContent=e.message}finally{pronto()}};
 const assinaturaCanvas=$('#assinaturaCanvas'),assinaturaInput=$('#assinatura'),limparAssinatura=$('#limparAssinatura');let assinou=false;if(assinaturaCanvas){const ctx=assinaturaCanvas.getContext('2d');ctx.lineWidth=3;ctx.lineCap='round';ctx.strokeStyle='#15202b';let ativo=false,ultimo;const ponto=e=>{const r=assinaturaCanvas.getBoundingClientRect();return{x:(e.clientX-r.left)*assinaturaCanvas.width/r.width,y:(e.clientY-r.top)*assinaturaCanvas.height/r.height}};assinaturaCanvas.addEventListener('pointerdown',e=>{ativo=true;ultimo=ponto(e);assinaturaCanvas.setPointerCapture(e.pointerId)});assinaturaCanvas.addEventListener('pointermove',e=>{if(!ativo)return;const p=ponto(e);ctx.beginPath();ctx.moveTo(ultimo.x,ultimo.y);ctx.lineTo(p.x,p.y);ctx.stroke();ultimo=p;assinou=true});const finalizar=()=>{if(assinou)assinaturaInput.value=assinaturaCanvas.toDataURL('image/png')};assinaturaCanvas.addEventListener('pointerup',e=>{ativo=false;finalizar()});assinaturaCanvas.addEventListener('pointercancel',()=>ativo=false);limparAssinatura.onclick=()=>{ctx.clearRect(0,0,assinaturaCanvas.width,assinaturaCanvas.height);assinou=false;assinaturaInput.value=''}};
 const sendBtn=$('#enviarRematricula'),sendStatus=$('#envioStatus'),sendProgress=$('#envioProgresso');
 const MB=1024*1024,MAX_DOC=10*MB,TARGET_DOC=2*MB,allowedDocs=new Set(['image/jpeg','image/png','image/webp','application/pdf']);
@@ -69,30 +70,66 @@ async function optimizeImage(file){
   }catch(_){if(file.size<=MAX_DOC)return file;throw Error('Não foi possível reduzir esta foto para até 10 MB. Escolha uma foto menor e legível.')}
   finally{URL.revokeObjectURL(url)}
 }
-function uploadForm(fd){
+
+/* CAIC: envio compatível v2 — requisições simples, sem listener de upload. */
+function requestSimple(url,body,timeout=180000){
   return new Promise((resolve,reject)=>{
     const xhr=new XMLHttpRequest();
-    xhr.open('POST',api+'?action=enviar');xhr.timeout=180000;
-    xhr.upload.onprogress=e=>{if(e.lengthComputable){const p=Math.min(100,Math.round(e.loaded/e.total*100));setStatus(p===100?'Documentos enviados. Aguardando confirmação do sistema…':'Enviando documentos… '+p+'%','info',p===100?-1:p)}else setStatus('Enviando documentos…','info',-1)};
-    xhr.upload.onload=()=>setStatus('Documentos enviados. Aguardando confirmação do sistema…','info',-1);
-    const uncertain='Não foi possível confirmar o recebimento. Seus dados continuam nesta página. Verifique a conexão e consulte a escola se o erro persistir.';
-    xhr.onerror=()=>reject(Error(uncertain));xhr.ontimeout=()=>reject(Error('O envio demorou mais que o esperado. '+uncertain));xhr.onabort=()=>reject(Error(uncertain));
-    xhr.onload=()=>{
-      let j;try{j=JSON.parse(xhr.responseText)}catch(_){}
-      if(xhr.status>=200&&xhr.status<300&&j&&j.ok&&j.protocolo)return resolve(j);
-      if(xhr.status===409)return reject(Error('Esta rematrícula já foi enviada. Consulte a secretaria para confirmar o protocolo.'));
-      if(xhr.status===413)return reject(Error('Os documentos são muito grandes para o envio. Escolha arquivos menores.'));
-      if(xhr.status===429)return reject(Error('O sistema está recebendo muitas solicitações. Aguarde um pouco e tente novamente.'));
-      reject(Error((j&&j.erro)||uncertain));
-    };
-    xhr.send(fd);
+    const fail=(message,code)=>{const e=Error(message);e.code=code;reject(e)};
+    xhr.open('POST',url);xhr.timeout=timeout;
+    xhr.onerror=()=>fail('Não foi possível conectar ao servidor.','REDE');
+    xhr.ontimeout=()=>fail('O servidor demorou para responder.','TEMPO');
+    xhr.onabort=()=>fail('A solicitação foi interrompida.','REDE');
+    xhr.onload=()=>{let json=null;try{json=JSON.parse(xhr.responseText)}catch(_){}resolve({status:xhr.status,json})};
+    // Não definir Content-Type manualmente: o navegador gera a fronteira do FormData.
+    // Não usar xhr.upload.onprogress: listeners de upload obrigam preflight CORS.
+    xhr.send(body);
   });
 }
+function uploadError(response){
+  const {status,json}=response;
+  const error=Error(status===409?'Já existe um envio. Vamos verificar a situação do cadastro.':status===413?'Os documentos são muito grandes. Escolha arquivos menores.':status===429?'O sistema está recebendo muitas solicitações. Tente novamente.':(json&&json.erro)||'Não foi possível confirmar o recebimento.');
+  error.code=status===409?'CONFLITO':status===0?'REDE':status>=500?'SERVIDOR':status===429?'SERVIDOR':status>=200&&status<300?'RESPOSTA':'HTTP';
+  return error;
+}
+async function sendOnce(fd){
+  setStatus('Enviando documentos. Aguarde a confirmação…','info',-1);
+  const response=await requestSimple(api+'?action=enviar',fd);
+  if(response.status>=200&&response.status<300&&response.json&&response.json.ok&&response.json.protocolo)return response.json;
+  throw uploadError(response);
+}
+async function checkReceipt(identity){
+  setStatus('Consultando o servidor para verificar se a rematrícula foi recebida…','info',-1);
+  try{
+    const response=await requestSimple(api+'?action=responsavel',JSON.stringify({turma:identity.turma,nome:identity.nome,nascimento:identity.nascimento}),30000);
+    if(response.status===409&&response.json&&typeof response.json.erro==='string'&&response.json.erro.includes('já foi enviada'))return 'RECEBIDA';
+    if(response.status===200&&response.json&&response.json.aluno&&String(response.json.aluno.cgm)===identity.cgm)return 'PENDENTE';
+  }catch(_){}
+  return 'INCERTO';
+}
+const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+async function uploadForm(fd,identity){
+  const retryable=new Set(['REDE','TEMPO','SERVIDOR','RESPOSTA','CONFLITO']);
+  for(let i=0;i<2;i++){
+    try{return await sendOnce(fd)}catch(e){
+      if(!retryable.has(e.code))throw e;
+      await delay(1500);
+      const state=await checkReceipt(identity);
+      if(state==='RECEBIDA')return {ok:true,confirmedWithoutProtocol:true};
+      if(state==='PENDENTE'&&e.code!=='CONFLITO'&&i===0){
+        setStatus('Ainda não recebido. Tentando novamente uma vez…','info',-1);await delay(1800);continue;
+      }
+      const message=state==='PENDENTE'?'O servidor ainda não registrou a rematrícula. Seus dados foram mantidos. Tente novamente.':'Não foi possível confirmar a situação do envio. Seus dados continuam nesta página. Consulte a Secretaria antes de reenviar.';
+      const failure=Error(message+' (Código: '+e.code+')');failure.code=e.code;throw failure;
+    }
+  }
+}
+
 f.onsubmit=async e=>{
   e.preventDefault();if(enviando||concluido)return;
   const filesValid=fileInputs.map(checkFile).every(Boolean);
   if(!filesValid||!f.reportValidity()){f.reportValidity();return}
-  if(d.hidden){setStatus('Carregue o cadastro do estudante antes de enviar.','error');return}
+  if(d.hidden||!loadedIdentity||loadedIdentity.turma!==t.value||loadedIdentity.nome!==a.value||loadedIdentity.nascimento!==n.value){setStatus('Carregue o cadastro do estudante selecionado antes de enviar.','error');return}
   if(!assinou){setStatus('Assine no campo de assinatura antes de enviar.','error');assinaturaCanvas.scrollIntoView({behavior:'smooth',block:'center'});return}
   if(!navigator.onLine){setStatus('Você está sem internet. Reconecte-se e tente novamente. Seus dados foram mantidos nesta página.','error');return}
   enviando=true;sendBtn.disabled=true;sendBtn.textContent='Preparando documentos…';
@@ -109,8 +146,8 @@ f.onsubmit=async e=>{
       if(file.size<original.size)$('#info_'+input.name).textContent='Foto otimizada para o envio: '+sizeText(original.size)+' → '+sizeText(file.size)+'.';
     }
     sendBtn.textContent='Enviando rematrícula…';setStatus('Iniciando envio dos documentos…','info',0);
-    const j=await uploadForm(fd);concluido=true;f.hidden=true;
-    r.innerHTML='<p class="ok"><b>Rematrícula recebida!</b><br>Protocolo: '+esc(j.protocolo)+'. Guarde este número.</p>';r.scrollIntoView({behavior:'smooth',block:'start'});
+    const j=await uploadForm(fd,loadedIdentity);concluido=true;f.hidden=true;
+    r.innerHTML=j.confirmedWithoutProtocol?'<p class="ok"><b>Rematrícula consta como enviada!</b><br>O servidor confirmou que existe um envio para este estudante. Consulte a Secretaria para obter o protocolo. Não é necessário reenviar.</p>':'<p class="ok"><b>Rematrícula recebida!</b><br>Protocolo: '+esc(j.protocolo)+'. Guarde este número.</p>';r.scrollIntoView({behavior:'smooth',block:'start'});
   }catch(e){setStatus((e.message||'Não foi possível enviar a rematrícula.')+' Não feche nem atualize a página.','error')}
   finally{enviando=false;controls.forEach(el=>el.disabled=false);assinaturaCanvas.style.pointerEvents='';sendBtn.disabled=concluido;sendBtn.textContent='Enviar rematrícula'}
 };
