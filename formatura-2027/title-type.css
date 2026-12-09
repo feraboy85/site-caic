@@ -1,0 +1,4 @@
+@font-face{font-family:'CAIC Grobold';src:url('./grobold.ttf') format('truetype');font-style:normal;font-weight:400;font-display:swap}
+.graduation-heading{font-family:Georgia,'Times New Roman',serif;font-size:clamp(1.8rem,6.45vw,3.45rem);line-height:1.15}
+.graduation-word{font-family:'CAIC Grobold',Georgia,serif;font-weight:400;white-space:nowrap}
+.graduation-year{display:inline-block;font-family:Georgia,'Times New Roman',serif;font-style:italic;font-size:.84em;letter-spacing:.035em;color:#e1c480;white-space:nowrap}
