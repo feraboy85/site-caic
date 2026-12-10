@@ -11,8 +11,8 @@ body.graduation-theme{background:radial-gradient(ellipse at 50% 0%,#244c7c 0%,tr
 .graduation-theme .brand-icon{display:block;object-fit:contain;width:64px;height:64px}
 .graduation-theme .brand span{margin-left:0}
 .graduation-theme .graduation-intro{padding:28px 0 32px;text-align:center}
-.school-logo-wrap{width:250px;height:158px;position:relative;overflow:hidden;margin:0 auto 20px}
-.school-logo{position:absolute;top:-44px;left:0;width:250px;height:250px;object-fit:contain;filter:drop-shadow(0 8px 16px #0004)}
+.school-logo-wrap{width:175px;height:110.6px;position:relative;overflow:hidden;margin:0 auto 20px}
+.school-logo{position:absolute;top:-30.8px;left:0;width:175px;height:175px;object-fit:contain;filter:drop-shadow(0 8px 16px #0004)}
 .graduation-theme .tags{margin-top:22px}
 .graduation-theme .tags span{background:#ffffff0a;border:1px solid #d8bb7855;color:#e8d6a7}
 .graduation-theme .card{background:linear-gradient(145deg,#122b4de8,#0b1c37f5);border-color:#54739a66;box-shadow:0 12px 34px #02091940}
@@ -40,3 +40,5 @@ body.graduation-theme{background:radial-gradient(ellipse at 50% 0%,#244c7c 0%,tr
 .graduation-theme a{color:#e1c480}
 @media(max-width:550px){.graduation-theme .top{padding:14px 18px}.graduation-theme .brand-icon{width:54px;height:54px}.graduation-theme .graduation-intro{padding:24px 0}.school-logo-wrap{margin-bottom:14px}}
 @media print{body.graduation-theme{background:white;color:#111}.graduation-theme .card{background:white;border:0;color:#111}.graduation-theme p,.graduation-theme .hint,.graduation-theme .total small{color:#444}.graduation-theme .total{color:#111}.graduation-theme .success h2{color:#111}}
+
+.graduation-theme .school-access{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;border-radius:50%}.graduation-theme .school-access:hover{background:#ffffff0d}.graduation-theme .school-access:focus-visible{outline:2px solid #d8bb78;outline-offset:3px}
