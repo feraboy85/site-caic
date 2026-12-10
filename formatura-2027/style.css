@@ -42,3 +42,25 @@ body.graduation-theme{background:radial-gradient(ellipse at 50% 0%,#244c7c 0%,tr
 @media print{body.graduation-theme{background:white;color:#111}.graduation-theme .card{background:white;border:0;color:#111}.graduation-theme p,.graduation-theme .hint,.graduation-theme .total small{color:#444}.graduation-theme .total{color:#111}.graduation-theme .success h2{color:#111}}
 
 .graduation-theme .school-access{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;border-radius:50%}.graduation-theme .school-access:hover{background:#ffffff0d}.graduation-theme .school-access:focus-visible{outline:2px solid #d8bb78;outline-offset:3px}
+
+/* Gestão com a mesma identidade visual do formulário das famílias. */
+.admin-theme .admin-main{max-width:1100px}
+.admin-theme .admin-title h1{font-size:clamp(2rem,7.4vw,3.6rem)}
+.admin-theme .admin-roles{font-size:10px;font-weight:700;letter-spacing:2px;color:#d6b875;margin:24px 0 8px}
+.admin-theme .admin-title p:last-child{margin-top:8px}
+.admin-theme .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:12px 0 24px}
+.admin-theme .stats div{min-width:0;padding:22px;border:1px solid #54739a66;border-radius:16px;background:linear-gradient(145deg,#18365be8,#0b1c37f5);box-shadow:0 8px 22px #02091926;color:#c6d3e3}
+.admin-theme .stats strong{color:#e7cb8d;font-size:clamp(22px,2.5vw,30px);font-weight:700;overflow-wrap:anywhere}
+.admin-theme .toolbar{gap:12px;margin-bottom:18px}
+.admin-theme .toolbar input,.admin-theme .toolbar select{border-radius:10px}
+.admin-theme .toolbar button{border-radius:10px}
+.admin-theme .hint{line-height:1.7}
+.admin-theme .empty{padding:38px 22px;color:#bfccdc}
+.admin-theme .record header>strong{color:#e7cb8d;font-size:22px;white-space:nowrap}
+.admin-theme .record small{color:#b4c5da}
+.admin-theme .record details{border-top:1px solid #405b7c;padding-top:16px}
+.admin-theme .record summary{color:#e1c480;cursor:pointer}
+.admin-theme .record th,.admin-theme .record td{border-color:#405b7c;padding:12px 8px;color:#dbe5f1}
+.admin-theme .record th{color:#e7cb8d;font-weight:700}
+.admin-theme .record .ghost:disabled{cursor:default}
+@media(max-width:650px){.admin-theme .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.admin-theme .stats div{padding:17px}.admin-theme .toolbar input,.admin-theme .toolbar select{flex-basis:100%;min-width:0}.admin-theme .toolbar button{flex:1}.admin-theme .record header>strong{font-size:21px}.admin-theme .admin-roles{font-size:9px;letter-spacing:1px}}
